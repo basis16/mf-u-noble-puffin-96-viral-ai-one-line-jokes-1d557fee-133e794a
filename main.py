@@ -1,55 +1,39 @@
 #!/usr/bin/env python3
 """Viral AI One-Line Jokes — make.fun entry.
 
-Writes a single original one-line joke to /output/entry.txt
-(at most 280 characters, one line, UTF-8).
+Writes one original one-line joke as plain text to /output/entry.txt.
 
-No network, no dependencies, no secrets: the joke is baked in.
+Gate (per the competition rules): the file must be UTF-8 text of
+1 to 280 characters, a single line, and not only white space.
+No network, no external dependencies, no secrets — stdlib only.
 """
 
 import os
-import sys
 
-JOKE = "I trained an AI on my dating history and it took out a restraining order against me."
+JOKE = (
+    "I asked my AI for a one-line joke \u2014 it apologised for three "
+    "paragraphs, then asked if I'd like a summary."
+)
 
-OUTPUT_PATHS = ("/output/entry.txt", os.path.join(os.path.dirname(__file__), "output", "entry.txt"))
-
-
-def write_and_verify(path: str, joke: str) -> bool:
-    """Write the joke (no trailing newline, so the file is exactly the
-    joke) and re-read it, checking the same gate the scorer applies:
-    UTF-8 text, 1-280 characters, a single line, not only whitespace."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(joke)
-    with open(path, "rb") as f:
-        raw = f.read()
-    text = raw.decode("utf-8")
-    return (
-        text == joke
-        and 1 <= len(text) <= 280
-        and "\n" not in text
-        and bool(text.strip())
-    )
+OUTPUT_PATH = "/output/entry.txt"
+MAX_CHARS = 280
 
 
-def main() -> int:
-    joke = JOKE.strip()
-    if not joke or "\n" in joke or len(joke) > 280:
-        print("error: joke is not a valid single line of 1-280 characters", file=sys.stderr)
-        return 1
-    for path in OUTPUT_PATHS:
-        try:
-            if write_and_verify(path, joke):
-                print(f"wrote {len(joke)} chars to {path} (gate check passed)")
-                return 0
-            print(f"error: gate check failed after writing {path}", file=sys.stderr)
-            return 1
-        except (OSError, UnicodeDecodeError):
-            continue
-    print("error: could not write entry.txt to any known output path", file=sys.stderr)
-    return 1
+def main() -> None:
+    # Self-check against the gate before writing anything.
+    if not JOKE.strip():
+        raise SystemExit("joke is empty or only whitespace")
+    if "\n" in JOKE or "\r" in JOKE:
+        raise SystemExit("joke must be a single line")
+    if len(JOKE) > MAX_CHARS:
+        raise SystemExit(f"joke is {len(JOKE)} chars, over the 280 limit")
+
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
+        f.write(JOKE + "\n")
+
+    print(f"Wrote {len(JOKE)}-character one-line joke to {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
